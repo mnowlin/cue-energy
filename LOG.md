@@ -188,3 +188,58 @@ All analysis is centralized in `scripts/manuscript-setup.R`, which is sourced at
 - Nuclear: more supported by conservative Republicans; no within-party condition effects.
 - Hydro: least polarized; small but significant climate cue effect for Democrats.
 - All groups prefer significantly less fossil fuel and more renewables than the current 2024 mix — Trump cue reduces but does not reverse that preference among Republicans.
+
+### Session 13 — 2026-12-03 (Response letter numbers; party-based analysis moved into the manuscript)
+
+- Updated `reviews/response-letter.md` and `reviews/revision-plan.md` to the main (party-raked) weights. With these weights, the Trump-cue widening of the renewables gap is 5.4 pp (p = .053), no longer significant at .05.
+- `scripts/revision-analysis.R` is now sourced at the end of `scripts/manuscript-setup.R`.
+  - Renamed its data objects to `party_data` and `party_df` so they don't overwrite `cueEnergyData` and `survey_df`.
+  - Contrast helpers now fill in additive covariates, and a demographic-controls version of the main models (`models_ctrl`, `effects_ctrl`) was added.
+  - Added figure data (`effects_plot_df`, `cue_agree`, `change_party`), `n_dem`, `n_rep`, `n_speeders`, and the supplement table renderers.
+- `cue-energy.qmd` changes:
+  - `fig-cueModels` now shows mean agreement by party on a shared 1–5 axis.
+  - `fig-effects` replaces `fig-pred`, `fig-gap`, `tbl-pred-contrasts`, and `tbl-did`.
+  - `fig-mixchange` now uses Democrats and Republicans and the combined renewables share.
+  - The prose is unchanged. Its references to the removed figures and tables don't resolve yet; an HTML comment at the top of the Results section explains this.
+- `cue-energy-supplemental.qmd` changes:
+  - New sections for post-treatment checks, full main results, wind/solar/hydro, robustness (main, demographic weights, unweighted, controls, speeders), partisan strength, and trust in the president. Each has a `<!-- TO DO: text -->` placeholder.
+  - The ideology × party tables moved under "Preregistered Groups".
+  - Added a "Deviations from the Preregistration" placeholder.
+  - `tbl-descript` gained a demographic-only weights column.
+- Removed `scripts/revision-figures.R`; its plot code is now the `fig-effects` chunk.
+- PDF fix: the manuscript header now runs `\providecommand{\normalem}{}` before `\normalem`. `ulem` was being loaded only by the flextable tables, so removing them broke the PDF build.
+- Rendered the manuscript and supplement in HTML, PDF, and DOCX. The supplement PDF still shows "Table ??" for its cross-references. This was already the case in the July PDF.
+- Drafted the revised manuscript text in `cue-energy.qmd` and `abstract.md`, following `nowlin-style-profile.md` plus a humanizer pass. The original text is in commit `aa22270`.
+  - Introduction: added the puzzle and the two competing explanations.
+  - Literature review: trimmed. Removed the Lowry "regulatory/distributive" clause and the term "Trump effect".
+  - Hypotheses: added a mechanism for each cue, rewrote H1–H4 as party-based comparisons with the control, and stated how each is tested.
+  - Research design: party groups, timing of party ID, the cue question as a manipulation check, combined renewables, and the model/SE description. Weighting dimensions added to the Data section.
+  - Results: rewritten in hypothesis order.
+  - Discussion and Conclusion merged, adding policy implications, the nuclear contrast, the lower-bound point, and limitations.
+- All numbers in the new text are inline R, using new helpers in `scripts/revision-analysis.R` (`eff()`, `gap_chg()`, `pred_share()`, etc.).
+- The rendered manuscript is 6,905 words including references.
+- Checked the OSF preregistration through the API.
+  - The preregistered hypotheses themselves list the climate group as the comparison group for the climate cue.
+  - The groups were defined as slightly to very liberal/conservative, which matches the code.
+  - The Trump vs. climate effect-size comparison was preregistered with no expectation about which effect would be larger.
+  - The preregistration specified 1–7 cue scales, but the survey used 1–5.
+- Placeholder citation keys `gainesLogicSurveyExperiment2007` and `druckmanLearningMorePolitical2012` need adding to Zotero.
+- Reconciled the response letter with the drafted hypotheses (Dec 3):
+  - R2 1a now describes the mechanisms as written and keeps H3 as the preregistered backlash expectation, explained as likely weak. The letter states that H3 is not supported.
+  - R2 1b now says the comparison-group errors began in the preregistration and quotes the revised H1–H4.
+  - Updated the summary item 3, the R1 and R3 puzzle replies, and the R3 observable-implications reply. Filled the word count (6,905, flagged to re-check), the Lowry reply (clause removed), and the Figure 1 placeholders.
+- Gaines et al. (2007) and Druckman & Leeper (2012) are now in Zotero and resolve in the render.
+- Supplement:
+  - Wrote the prose for Robustness (including the smaller unweighted Republican effects), Preregistered Groups (with the unweighted and controls subsections), and Preregistered Hypotheses.
+  - Added `tbl-prereg-cue`, the cue-question models for the preregistered groups, since Figure 1 now shows party means.
+  - Wrote the Deviations section, which lists nine deviations: the groups compared, the comparison groups, the outcomes, the 1–7 vs. 1–5 scale, the cue-question analysis, the energy-mix analysis, the weights, the sample size, and the exploratory analyses.
+  - Supplement PDF cross-references came out as "??" when LaTeX ran inside OneDrive (quarto ran only one pass), so the .tex was compiled 3x in the scratchpad.
+- Drafted the remaining supplement prose (Dec 3): post-treatment measures, full results, wind/solar/hydro, partisan strength, and trust. All numbers are inline R, and the local helpers are in the supplement setup chunk. No TO DO placeholders remain in the supplement.
+  - Fixed the letter: the some-trust Trump effect on fossil fuels is p < .001, not p = .001.
+- Filled the supplement table and figure numbers in the response letter (Dec 3). Supplemental Tables: 3 post-treatment, 4 main estimates, 5 separate sources, 6 robustness, 7 strength, 8 trust, 9–15 preregistered groups. Figures 2 and 3. Page placeholders are still open.
+- Drafted the policy summary in the letter's reply to Reviewer 1 (Dec 3), summarizing the three implications from the Discussion.
+- Next steps:
+  - Fill the letter's page numbers, footnote location, and signature.
+  - Resolve the `[CHECK]` on whether to mention the unweighted results in the reply to Reviewer 3.
+  - Decide whether to re-estimate the cue-question models as preregistered (moderate-independent reference group and controls).
+  - Review all the drafted text in your own voice before resubmitting.

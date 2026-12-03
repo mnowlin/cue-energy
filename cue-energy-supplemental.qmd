@@ -11,6 +11,39 @@ format:
 ```{r}
 #| include: false
 source("scripts/manuscript-setup.R")
+
+# Inline helpers for the preregistered groups (ideology x party)
+n_libdem <- sum(survey_df$party == "Liberal Democrats", na.rm = TRUE)
+n_conrep <- sum(survey_df$party == "Conservative Republicans", na.rm = TRUE)
+prereg_eff <- function(src, con, tbl = pred_contrasts) {
+  r <- tbl[tbl$source == src & tbl$contrast == con, ]
+  sprintf("%s percentage points (%s)", fmt_num(abs(r$estimate)), fmt_p(r$p_value))
+}
+prereg_gap <- function(src, con, tbl = did_combined) {
+  r <- tbl[tbl$source == src & tbl$contrast == con, ]
+  sprintf("%s percentage points (%s)", fmt_num(abs(r$estimate)), fmt_p(r$p_value))
+}
+# Inline helpers for the post-treatment, strength, and trust sections
+pt_p <- function(var) fmt_p(posttreat_balance$p.value[posttreat_balance$variable == var])
+floor_p <- function(x) sprintf("%.2f", floor(100 * min(x)) / 100)
+appr_min_p  <- floor_p(approval_by_condition$p.value)
+trust_min_p <- floor_p(broom::tidy(trust_balance)$p.value[-1])
+n_strength <- function(p, st) format(sum(party_df$party == p & party_df$pid.strength == st, na.rm = TRUE), big.mark = ",")
+n_trust <- function(g) format(sum(party_df$trust.trump == g, na.rm = TRUE), big.mark = ",")
+strength_abs <- function(party, src, st, cmp = "Trump - Control") {
+  r <- effects_strength[effects_strength$party == party & effects_strength$source == src &
+                          effects_strength$pid.strength == st & effects_strength$comparison == cmp, ]
+  sprintf("%s percentage points (%s)", fmt_num(abs(r$estimate)), fmt_p(r$p.value))
+}
+trust_abs <- function(src, g, cmp = "Trump - Control") {
+  r <- effects_trust[effects_trust$source == src & effects_trust$trust.trump == g &
+                       effects_trust$comparison == cmp, ]
+  sprintf("%s percentage points (%s)", fmt_num(abs(r$estimate)), fmt_p(r$p.value))
+}
+cue_coef <- function(model, term) {
+  r <- coefs[coefs$model == model & coefs$term == term, ]
+  sprintf("%.2f points (%s)", abs(r$estimate), fmt_p(r$p.value))
+}
 ```
 
 # Methods and Robustness Checks
@@ -46,7 +79,13 @@ comparison <- data.frame(
                  as.numeric(svymean(as.formula(paste0("~", v)),
                                     design, na.rm = TRUE))
                }),
-  row.names = NULL
+  # Demographic-only weights (no party ID target), used as a robustness check
+  `Weighted (demographics only)` = sapply(vars_comp, function(v) {
+                 as.numeric(svymean(as.formula(paste0("~", v)),
+                                    design_demo, na.rm = TRUE))
+               }),
+  row.names = NULL,
+  check.names = FALSE
 ) |>
   mutate(Difference = Weighted - Unweighted)
 
@@ -61,23 +100,164 @@ comparison <- data.frame(
 #| tbl-pos: H
 
 comparison |>
-  mutate(across(c(Weighted, Unweighted, Difference), \(x) round(x, 3))) |>
+  mutate(across(where(is.numeric), \(x) round(x, 3))) |>
   flextable() |>
   set_header_labels(Variable = "") |>
   align(j = 1,   align = "left",  part = "all") |>
-  align(j = 2:4, align = "right", part = "all") |>
+  align(j = 2:5, align = "right", part = "all") |>
   bold(part = "header") |>
   fontsize(size = 10, part = "all") |>
   padding(padding = 4, part = "all") |>
   autofit() |>
-  add_footer_lines(values = "Note: Weights computed via iterative raking to ACS 2023 and Pew NPORS targets.") |>
+  add_footer_lines(values = "Note: Weights computed via iterative raking to ACS 2023 (age, sex, race, education) and Pew NPORS (party identification) targets. Demographics-only weights use the ACS targets alone. Difference = Weighted − Unweighted.") |>
   fontsize(size = 9, part = "footer") |>
   italic(part = "footer")
 ```
 
-## Robustness: Results Without Survey Weights
+## Covariate Balance Across Conditions
 
-The analysis presented in the manuscript used the survey weights. To confirm that the main results are not a result of the weights, I re-estimate the preferred-mix models with unweighted OLS using the same specification (*party* \* *treatment* for each energy source). @tbl-pred-contrasts-unweighted replicates the pairwise-differences table from the main text, and @tbl-did-unweighted replicates the difference-in-differences table. The estimates are substantively unchanged from the weighted analysis, indicating that the cue effects are likely not a product of the weights.
+Respondents were randomly assigned to the Trump, climate, or control conditions. @tbl-balance compares the demographic covariates across the three conditions to confirm that the random assignment produced comparable groups. Of the covariates examined, the conditions differed significantly only in terms of age and race; however, political beliefs, the variables of interest, were balanced across conditions.
+
+```{r}
+#| label: tbl-balance
+#| tbl-cap: "Covariate Balance Across Experimental Conditions"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_balance_flextable()
+```
+
+## Party Identification Measured After the Cues
+
+Party identification, partisan strength, and ideology were measured after the cues and the energy mix question. If the cues changed how respondents identified politically, the distributions of these measures would differ across the randomly assigned conditions. As shown in @tbl-posttreat, they did not. Design-based χ² tests show no differences across conditions in party identification (`r pt_p("Party (Democrat, Republican, Independent)")`), party identification combined with partisan strength on a seven-point scale (`r pt_p("Party × strength (7-point)")`), or ideology (`r pt_p("Ideology (7-point)")`). Approval of President Trump, which was also measured after the cues, did not differ between either cue condition and the control within either party (all p > `r appr_min_p`). Additionally, trust in the president, which was measured before the cues, was balanced across conditions (all p > `r trust_min_p`). These results suggest that the cues did not shift partisanship, so comparing the effects of the cues across parties is unlikely to introduce post-treatment bias.
+
+```{r}
+#| label: tbl-posttreat
+#| tbl-cap: "Post-Treatment Measures and Pre-Treatment Trust Across Conditions"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_posttreat_flextable()
+```
+
+## Full Results for the Main Models
+
+@tbl-effects-main reports the estimates behind the main results figure in the manuscript. The models include party, condition, and their interaction, and they are estimated with the main survey weights. The table includes three sets of estimates for each energy source. The within-party effects compare each cue with the control, and the Trump cue with the climate cue, within each party. The partisan gaps are the differences between Republicans and Democrats within each condition. The changes in the partisan gap are the interactions between party and condition, which show whether a cue widened or narrowed the gap relative to another condition.
+
+Republicans who received the Trump cue preferred a share of fossil fuels `r eff("Fossil Fuels", "Republican", "Trump - Control")` higher and a share of renewables `r eff("Renewables", "Republican", "Trump - Control")` lower than Republicans in the control group. Relative to Republicans who received the climate cue, they preferred a share of fossil fuels `r eff("Fossil Fuels", "Republican", "Trump - Climate")` higher and a share of renewables `r eff("Renewables", "Republican", "Trump - Climate")` lower. The climate cue did not significantly change Republicans' preferences for any energy source. Among Democrats, neither cue significantly changed preferences relative to the control. However, Democrats who received the Trump cue preferred a share of fossil fuels `r eff("Fossil Fuels", "Democrat", "Trump - Climate")` higher and a share of renewables `r eff("Renewables", "Democrat", "Trump - Climate")` lower than Democrats who received the climate cue.
+
+The partisan gap in the preferred share of fossil fuels was `r gap_est("Fossil Fuels", "Control")` percentage points in the control group and `r gap_est("Fossil Fuels", "Trump")` percentage points in the Trump condition, a change of `r gap_chg("Fossil Fuels", "Trump - Control")`. The Trump cue also widened the gap in renewables by `r gap_chg("Renewables", "Trump - Control")`, which falls just short of conventional significance. The climate cue did not significantly change the gap for any energy source. Republicans preferred a larger share of nuclear energy than Democrats in every condition, but neither cue changed preferences for nuclear energy in either party or changed the partisan gap.
+
+```{r}
+#| label: tbl-effects-main
+#| tbl-cap: "Effects of the Cues on the Preferred Energy Mix by Party"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_effects_main_flextable()
+```
+
+## Wind, Solar, and Hydropower Separately
+
+The manuscript combines wind, solar, and hydropower into a single renewables share. @tbl-effects-sources reports the effects of the cues on each source separately, using the same models and weights. Among Republicans, the Trump cue decreased the preferred share of wind by `r eff("Wind", "Republican", "Trump - Control")` and solar by `r eff("Solar", "Republican", "Trump - Control")` relative to the control. The effect on hydropower was smaller and not statistically significant (`r eff_p("Hydro", "Republican", "Trump - Control")`). Relative to the climate cue, the Trump cue significantly decreased Republicans' preferred share of wind (`r eff_p("Wind", "Republican", "Trump - Climate")`) but not solar or hydropower. The climate cue did not significantly change Republicans' preferences for any of the three sources. Among Democrats, the climate cue increased the preferred share of hydropower by `r eff("Hydro", "Democrat", "Climate - Control")`, and Democrats who received the Trump cue preferred a share of wind `r eff("Wind", "Democrat", "Trump - Climate")` lower than those who received the climate cue. None of the cues significantly changed the partisan gap for any of the three sources. The effects of the Trump cue among Republicans were concentrated in wind and solar, likely because those were the two sources named in the cue.
+
+```{r}
+#| label: tbl-effects-sources
+#| tbl-cap: "Effects of the Cues on Preferred Shares of Wind, Solar, and Hydropower by Party"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_effects_sources_flextable()
+```
+
+## Robustness: Weights, Controls, and Speeders
+
+@tbl-robust reports the within-party effects of the cues under five specifications. The first uses the main survey weights, which rake on demographics and party identification. Because party identification was measured after the cues, the second uses weights based only on the demographic targets. The third is unweighted, the fourth adds age, sex, race, education, and income as controls, and the fifth drops the `r n_speeders` partisans who finished the survey in under 30 percent of the median completion time. With demographic weights, controls, or without speeders, the results are nearly identical to the main results. Without weights, the effects of the Trump cue among Republicans are smaller. The Trump cue increased Republicans' preferred share of fossil fuels by `r eff("Fossil Fuels", "Republican", "Trump - Control", eff = effects_unwt)` relative to the control, and it decreased their preferred share of renewables by `r eff("Renewables", "Republican", "Trump - Control", eff = effects_unwt)`, which is not statistically significant. Relative to the climate cue, the Trump cue decreased Republicans' preferred share of renewables by `r eff("Renewables", "Republican", "Trump - Climate", eff = effects_unwt)`. The smaller unweighted estimates are likely because the unweighted sample is younger, more educated, and more Democratic than the US population.
+
+```{r}
+#| label: tbl-robust
+#| tbl-cap: "Within-Party Effects of the Cues Across Specifications"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_robust_flextable()
+```
+
+## Heterogeneity by Partisan Strength
+
+If the cues work through partisanship, the strength of partisanship may moderate their effects. To examine this, I estimate models within each party that include an interaction between condition and partisan strength. Strong partisans are those who identify completely with their party, weak partisans are those who identify somewhat or slightly, and leaners are independents who lean toward the party. This results in `r n_strength("Republican", "Strong")` strong Republicans, `r n_strength("Republican", "Weak")` weak Republicans, and `r n_strength("Republican", "Leaner")` Republican leaners, along with `r n_strength("Democrat", "Strong")` strong Democrats, `r n_strength("Democrat", "Weak")` weak Democrats, and `r n_strength("Democrat", "Leaner")` Democratic leaners. As with party identification, partisan strength was measured after the cues, but it did not differ across conditions.
+
+As shown in @tbl-strength, the Trump cue increased Republicans' preferred share of fossil fuels relative to the control by `r strength_abs("Republican", "Fossil Fuels", "Strong")` among strong Republicans, `r strength_abs("Republican", "Fossil Fuels", "Weak")` among weak Republicans, and `r strength_abs("Republican", "Fossil Fuels", "Leaner")` among leaners. For renewables, the Trump cue decreased the preferred share by `r strength_abs("Republican", "Renewables", "Strong")` among strong Republicans, `r strength_abs("Republican", "Renewables", "Weak")` among weak Republicans, and `r strength_abs("Republican", "Renewables", "Leaner")` among leaners. The confidence intervals overlap across the three groups, and the estimates for strong Republicans are imprecise given the smaller size of that group. The absence of a larger effect among strong Republicans is likely because they already held positions close to Trump's before the experiment. The climate cue did not significantly change the preferences of Republicans at any level of partisan strength, and neither cue significantly changed the preferences of Democrats at any level of partisan strength.
+
+```{r}
+#| label: tbl-strength
+#| tbl-cap: "Effects of the Cues by Partisan Strength"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_strength_flextable()
+```
+
+## Heterogeneity by Pre-Treatment Trust in the President
+
+Trump's positions on energy were well publicized when the survey was fielded, so many respondents were likely already exposed to the information in the Trump cue. If so, the estimated effects of the cue are likely lower bounds, and respondents who were most attentive to or supportive of Trump would be the least likely to respond. The survey does not include measures of political interest or news attention. However, trust in the president was measured on a 0 to 10 scale before the cues. I group respondents into those with no trust (0, n = `r n_trust("None (0)")`), some trust (1 to 6, n = `r n_trust("Some (1-6)")`), and high trust (7 to 10, n = `r n_trust("High (7-10)")`), and I estimate models with an interaction between condition and trust among all respondents.
+
+As shown in @tbl-trust, among respondents with no trust in the president, the Trump cue increased the preferred share of fossil fuels by `r trust_abs("Fossil Fuels", "None (0)")`, which is not statistically significant. Among those with some trust, the Trump cue increased the preferred share of fossil fuels by `r trust_abs("Fossil Fuels", "Some (1-6)")`. Among those with high trust, the effect was `r trust_abs("Fossil Fuels", "High (7-10)")` and not statistically significant, likely reflecting in part the smaller size of that group. The Trump cue did not significantly change the preferred share of renewables at any level of trust, and the climate cue did not significantly change preferences for any energy source at any level of trust. The pattern for fossil fuels is consistent with the possibility that respondents most attached to Trump were already treated before the experiment. However, the confidence intervals overlap across the three groups, so these results are only suggestive.
+
+```{r}
+#| label: tbl-trust
+#| tbl-cap: "Effects of the Cues by Pre-Treatment Trust in the President"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_trust_flextable()
+```
+
+## Preregistered Groups: Liberal Democrats and Conservative Republicans
+
+The preregistration specified groups that combined party identification and ideology. Liberal Democrats are Democrats, including those who lean toward the party, who identified as slightly liberal, liberal, or strongly liberal (1 to 3 on the seven-point ideology scale). Conservative Republicans are Republicans, including leaners, who identified as slightly conservative, conservative, or strongly conservative (5 to 7). This results in `r format(n_libdem, big.mark = ",")` liberal Democrats and `r format(n_conrep, big.mark = ",")` conservative Republicans. The models use the main survey weights and the same specification as the manuscript, with the preferred share of each energy source estimated as a function of group, condition, and their interaction. Wind, solar, and hydropower are reported separately, as in the preregistration.
+
+@tbl-prereg-contrasts reports the partisan gap within each condition and the differences across conditions within each group, and @tbl-prereg-gap reports the change in the partisan gap across conditions. The results are substantively the same as those for all Democrats and Republicans. Conservative Republicans who received the Trump cue preferred a share of fossil fuels `r prereg_eff("Fossil Fuels", "Republicans: Trump - Control")` higher than those in the control group and `r prereg_eff("Fossil Fuels", "Republicans: Trump - Climate")` higher than those who received the climate cue. They also preferred a share of wind `r prereg_eff("Wind", "Republicans: Trump - Control")` lower and a share of solar `r prereg_eff("Solar", "Republicans: Trump - Control")` lower than those in the control group. The climate cue did not significantly change the preferred share of any energy source among conservative Republicans. Among liberal Democrats, neither cue significantly changed the preferred share of fossil fuels relative to the control. Relative to the control, the Trump cue widened the partisan gap in fossil fuels by `r prereg_gap("Fossil Fuels", "Trump Cue vs Control")`, and the climate cue did not significantly change the gap for any energy source.
+
+```{r}
+#| label: tbl-prereg-contrasts
+#| tbl-cap: "Pairwise Differences in the Predicted Preferred Energy Mix (Preregistered Groups)"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_pred_contrasts_flextable()
+```
+
+```{r}
+#| label: tbl-prereg-gap
+#| tbl-cap: "Changes in the Partisan Gap (Preregistered Groups)"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+make_did_flextable()
+```
+
+### Without Survey Weights
+
+To examine whether the results for the preregistered groups depend on the survey weights, I re-estimate the models with unweighted OLS using the same specification. @tbl-pred-contrasts-unweighted and @tbl-did-unweighted replicate the two preceding tables without weights. Without weights, conservative Republicans who received the Trump cue preferred a share of fossil fuels `r prereg_eff("Fossil Fuels", "Republicans: Trump - Control", pred_contrasts_unweighted)` higher than those in the control group, and the Trump cue continued to widen the partisan gap in fossil fuels. However, the differences in the preferred shares of wind, solar, and hydropower between conservative Republicans in the Trump and control conditions are smaller and not statistically significant.
 
 ```{r}
 #| label: tbl-pred-contrasts-unweighted
@@ -101,24 +281,9 @@ make_pred_contrasts_unweighted_flextable()
 make_did_unweighted_flextable()
 ```
 
-## Covariate Balance Across Conditions
+### Controlling for Demographic Covariates
 
-Respondents were randomly assigned to the Trump, climate, or control conditions. @tbl-balance compares the demographic covariates across the three conditions to confirm that the random assignment produced comparable groups. Of the covariates examined, the conditions differed significantly only in terms of age and race; however, political beliefs, the variables of interest, were balanced across conditions.
-
-```{r}
-#| label: tbl-balance
-#| tbl-cap: "Covariate Balance Across Experimental Conditions"
-#| echo: false
-#| warning: false
-#| message: false
-#| tbl-pos: H
-
-make_balance_flextable()
-```
-
-## Robustness: Controlling for Demographic Covariates
-
-Because of the differences in age and race across the conditions, I re-estimated the difference-in-differences models with age, sex, race, education, and income added as controls. @tbl-pred-contrasts-controls and @tbl-did-controls report largely the same results as the main-text pairwise-differences and difference-in-differences tables. The estimated cue effects on the partisan gap are substantively unchanged from what is shown in the manuscript, indicating that the results are likely not driven by the age and race imbalances across conditions.
+Because age and race differed across the conditions, I re-estimated the models for the preregistered groups with age, sex, race, education, and income added as controls. @tbl-pred-contrasts-controls and @tbl-did-controls report largely the same results as the weighted models without controls, indicating that the results are likely not driven by the age and race imbalances across conditions.
 
 ```{r}
 #| label: tbl-pred-contrasts-controls
@@ -144,7 +309,7 @@ make_did_controls_flextable()
 
 ## Preregistered Hypotheses
 
-In addition to the hypotheses presented in the manuscript, I also preregistered other hypotheses that were not included in the analysis. First, were hypotheses regarding political beliefs on support/opposition to the climate change and Trump cues. Second, were hypotheses about the impacts of the cues on the preferred energy mix for all respondents (i.e., not split by political beliefs).
+In addition to the hypotheses tested in the manuscript, I preregistered two other sets of hypotheses. The first concerns how the preregistered groups would respond to the cue questions. The second concerns the effects of the cues on the preferred energy mix among all respondents, without dividing them by political beliefs.
 
 ### Cue Hypotheses
 
@@ -152,7 +317,36 @@ In addition to the hypotheses presented in the manuscript, I also preregistered 
 
 > Liberal Democrats will be more supportive of increasing the use of renewable sources to address climate change than those with other political beliefs
 
-The results presented in Figure 1 in the manuscript show that these hypotheses were confirmed.
+@tbl-prereg-cue reports the models used to test these hypotheses, which compare liberal Democrats and conservative Republicans with respondents of all other political beliefs who received the same cue. Among those who received the Trump cue, conservative Republicans' agreement was `r cue_coef("Trump Cue", "Conservative\nRepublicans")` higher, and liberal Democrats' agreement was `r cue_coef("Trump Cue", "Liberal\nDemocrats")` lower, than that of other respondents. Among those who received the climate cue, liberal Democrats' agreement was `r cue_coef("Climate Cue", "Liberal\nDemocrats")` higher, and conservative Republicans' agreement was `r cue_coef("Climate Cue", "Conservative\nRepublicans")` lower. Both hypotheses are supported.
+
+```{r}
+#| label: tbl-prereg-cue
+#| tbl-cap: "Agreement with the Cue Statements by Preregistered Group"
+#| echo: false
+#| warning: false
+#| message: false
+#| tbl-pos: H
+
+coefs |>
+  mutate(
+    term  = gsub("\n", " ", term),
+    stars = case_when(p.value < 0.001 ~ "***", p.value < 0.01 ~ "**",
+                      p.value < 0.05 ~ "*", TRUE ~ ""),
+    cell  = sprintf("%.2f%s (%.2f)", estimate, stars, std.error)
+  ) |>
+  select(term, model, cell) |>
+  pivot_wider(names_from = model, values_from = cell) |>
+  select(term, `Trump Cue`, `Climate Cue`) |>
+  flextable() |>
+  set_header_labels(term = "") |>
+  align(j = 2:3, align = "center", part = "all") |>
+  bold(part = "header") |>
+  fontsize(size = 10, part = "all") |>
+  autofit() |>
+  add_footer_lines(values = "Note: Survey-weighted linear regression of agreement with each cue statement (1 to 5), estimated only among respondents who received that cue. Coefficients compare each group with respondents of all other political beliefs. Standard errors in parentheses. *** p < 0.001, ** p < 0.01, * p < 0.05.") |>
+  fontsize(size = 9, part = "footer") |>
+  italic(part = "footer")
+```
 
 ### Energy Mix All Respondents Hypotheses
 
@@ -185,3 +379,25 @@ make_condition_means_unweighted_flextable()
 ```
 
 As shown, respondents in the Trump condition preferred more fossil fuels than those in the other conditions, with or without survey weights. In addition, the climate condition showed some increases in renewable sources, but these results were not robust, with p-values \<0.10 and differences between the weighted and unweighted samples.
+
+## Deviations from the Preregistration
+
+The preregistration is available at https://osf.io/s2ku8/overview?view_only=8d073e8b77f44768a27184b9b0aff785. The analyses in the manuscript and this supplement deviate from it in the following ways.
+
+1. **Groups compared.** The preregistered hypotheses compared liberal Democrats and conservative Republicans with each other and with respondents of other political beliefs. Following reviewer comments, and because the theory concerns partisan cues, the manuscript compares all Democrats and all Republicans, including those who lean toward a party. The results for the preregistered groups are reported in this supplement and are substantively the same.
+
+2. **Comparison groups in the hypotheses.** The preregistered hypotheses compared each cue group with the other cue group and the control group. The hypotheses for the climate cue mistakenly listed the climate change group, rather than the Trump group, as one of the comparison groups, and the submitted version of the manuscript contained related errors in these hypotheses. In the revised manuscript, each hypothesis compares one cue with the control group within a party. The comparison of the Trump and climate conditions, which was preregistered without an expectation about which effect would be larger, is reported alongside these tests. The preregistered comparison with respondents of other political beliefs is replaced by the partisan gap between Democrats and Republicans and the change in that gap across conditions.
+
+3. **Outcomes.** The preregistration listed separate hypotheses for fossil fuels and for renewable energy sources. The manuscript states one hypothesis for each cue and party that covers both outcomes, and it combines wind, solar, and hydropower into a single renewables share, the definition of renewable energy sources used in the preregistration. The results for each renewable source are reported in this supplement.
+
+4. **Response scale for the cue questions.** The preregistration specified a 1 to 7 scale for the Trump and climate cue questions. The survey used a 1 to 5 scale.
+
+5. **Analysis of the cue questions.** The preregistration specified OLS models of the cue questions with moderate independents as the reference group and controls for support for Trump and demographics. The models in @tbl-prereg-cue use respondents of all other political beliefs as the reference group and do not include controls. The manuscript presents mean agreement with each cue statement by party.
+
+6. **Analysis of the energy mix.** The preregistration specified t-tests comparing mean preferences across conditions and OLS models of the conditions. The manuscript uses linear regression models with an interaction between party and condition, estimated with survey weights and design-based standard errors. The tests of the hypotheses for all respondents in this supplement use a design-based F-test (weighted) and a one-way ANOVA (unweighted) rather than t-tests.
+
+7. **Survey weights.** The preregistration described quotas for age, gender, ethnicity, and race but did not specify survey weights. Because the sample was not fully representative of the US population, the main analyses use weights raked to demographic and party identification targets. Because party identification was measured after the cues, this supplement also reports results using weights based only on demographics and without weights.
+
+8. **Sample size.** The preregistration specified a sample of 3,000 respondents. The final sample includes `r format(n_total, big.mark = ",")` respondents.
+
+9. **Additional analyses.** The following analyses were not preregistered and should be considered exploratory. They include the balance of post-treatment party identification across conditions, the effects of the cues by partisan strength and by pre-treatment trust in the president, the use of nuclear energy as a contrast, and the robustness checks using demographic controls and excluding respondents with very short completion times.

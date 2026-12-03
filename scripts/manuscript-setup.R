@@ -875,3 +875,9 @@ make_condition_means_weighted_flextable <- function() {
 make_condition_means_unweighted_flextable <- function() {
   make_condition_means_flextable(condition_means_unweighted, weighted = FALSE)
 }
+
+# --- R&R analyses: party-based models (Democrats vs. Republicans) -------------
+# Main models, figure data (effects_plot_df, cue_agree, change_party), and
+# supplement tables for the revision. Uses its own data objects (party_data,
+# party_df) so nothing above is overwritten.
+source("scripts/revision-analysis.R")

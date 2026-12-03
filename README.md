@@ -28,8 +28,8 @@ scripts/
   survey_weighting_diagnostic.R  Diagnostics for survey weighting
   make-datasets.R            Builds data/cueEnergyData*.csv (recodes + raking weights)
                              from the raw survey export (run from project root)
-  revision-analysis.R        R&R analyses: party-based models, robustness checks
-  revision-figures.R         R&R consolidated results figure
+  revision-analysis.R        R&R party-based models, robustness checks, figure data,
+                             and supplement tables (sourced by manuscript-setup.R)
 data/                        Survey data + codebook (NOT in git -- see below)
 figure/                      Exported figure PNGs
 ```
@@ -40,6 +40,7 @@ Package versions are recorded with `renv`. Run `renv::restore()` to install them
 
 - **Full manuscript:** `quarto render` → outputs to `_output/`
   (HTML, PDF, and DOCX for both the manuscript and supplemental materials)
+- **Supplement:** render each format separately (`quarto render cue-energy-supplemental.qmd --to html|pdf|docx`) and move the outputs to `_output/`. Inside OneDrive, LaTeX may run only one pass, which leaves table references as "??". If that happens, render with `-M keep-tex:true` and run `lualatex` on the `.tex` three times in a folder outside OneDrive.
 
 ## Data
 
