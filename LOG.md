@@ -243,3 +243,25 @@ All analysis is centralized in `scripts/manuscript-setup.R`, which is sourced at
   - Resolve the `[CHECK]` on whether to mention the unweighted results in the reply to Reviewer 3.
   - Decide whether to re-estimate the cue-question models as preregistered (moderate-independent reference group and controls).
   - Review all the drafted text in your own voice before resubmitting.
+
+### Session 14 — 2026-12-10 (Manuscript edits and final check of the response letter)
+
+- Paragraph on the partisan gap: briefly added an inline p-value for the change in the renewables gap via a new helper, `gap_chg_p()`, in `scripts/revision-analysis.R`. The clause was later removed by hand because `gap_chg()` already prints the p-value. The helper is still there but unused.
+- Robustness paragraph: added the Democratic results across specifications (no effects relative to the control, Trump vs. climate differences significant in every specification) and by partisan strength (no significant effects). The "all specifications" and "any level" claims are plain text, not inline R.
+- Copyedit of the manuscript: grammar and punctuation fixes, the Kyoto debate date corrected to 1997 (to match Krosnick et al.), the cue scale described as support/agreement, "CloudResearch" spelled correctly, "against Iran" used consistently, "supplemental material" used consistently, and the robustness claim softened to "largely robust". The supplement now says the weights use sex, not gender, matching `make-datasets.R`, and spells CloudResearch correctly.
+- Checked all reviewer comments against the response letter, the manuscript, the supplement, and the analysis output. All numbers in the letter match.
+  - Footnote 1 now discloses the comparison-group error in the preregistration, as the letter says it does.
+  - The partisan-gap paragraph now says the widening of the renewables gap (p = .053) falls just short of conventional significance.
+- Response letter (`reviews/`, gitignored):
+  - Page placeholders replaced with section names. Format-free submission.
+  - The trust and unweighted-results checks are resolved.
+  - The measurement and Figure 1 replies were corrected to describe what the manuscript does.
+  - Word count updated to 7,066 from the Dec 10 docx render. This includes the title and figure notes.
+  - The letter is anonymized and signed "The Author".
+- Rendered the DOCX only. The HTML and PDF of the manuscript and supplement have not been re-rendered since Dec 3.
+- Next steps:
+  - Re-render all formats and re-count the words before submitting.
+  - Delete the hidden comments from the letter if pasting raw Markdown.
+  - Decide whether to re-estimate the cue-question models as preregistered.
+  - Review the drafted text in your own voice.
+

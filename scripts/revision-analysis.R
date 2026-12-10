@@ -502,6 +502,12 @@ gap_chg <- function(src, cmp) {
                       effects_main$comparison == cmp, ]
   sprintf("%s percentage points (%s)", fmt_num(base::abs(r$estimate)), fmt_p(r$p.value))
 }
+# p-value alone for a change in the partisan gap, e.g. "0.053"
+gap_chg_p <- function(src, cmp) {
+  r <- effects_main[effects_main$type == "Change in partisan gap" & effects_main$source == src &
+                      effects_main$comparison == cmp, ]
+  if (r$p.value < 0.001) "< 0.001" else sprintf("%.3f", r$p.value)
+}
 
 # Predicted preferred share (whole percent) and change from the current mix
 pred_share <- function(src, party, cond) {

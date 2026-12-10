@@ -50,7 +50,7 @@ cue_coef <- function(model, term) {
 
 ## Survey Sample
 
-Despite the use of quotas, the sample from Cloud Research was not perfectly representative of the US population. Specifically, the sample was younger, whiter, more educated, and more aligned with the Democratic Party than the US population. To address this, I used the `survey` and `anesrake` packages in `R` to perform iterative raking to compute survey weights that align the sample with the US Census's 2023 American Community Survey (ACS) on key demographic variables, including age, race, gender, and education. Additionally, I used the Pew Research Center's National Public Opinion Reference Survey (NPORS) from 2025 to align the sample on political party affiliation.[^1] The differences between the unweighted and weighted samples are shown in @tbl-descript.
+Despite the use of quotas, the sample from CloudResearch was not perfectly representative of the US population. Specifically, the sample was younger, whiter, more educated, and more aligned with the Democratic Party than the US population. To address this, I used the `survey` and `anesrake` packages in `R` to perform iterative raking to compute survey weights that align the sample with the US Census's 2023 American Community Survey (ACS) on key demographic variables, including age, sex, race, and education. Additionally, I used the Pew Research Center's National Public Opinion Reference Survey (NPORS) from 2025 to align the sample on political party affiliation.[^1] The differences between the unweighted and weighted samples are shown in @tbl-descript.
 
 [^1]: See here:https://www.pewresearch.org/politics/fact-sheet/party-affiliation-fact-sheet-npors/.
 
