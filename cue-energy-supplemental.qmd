@@ -4,6 +4,8 @@ fig-cap-location: top
 fontfamily: ebgaramond
 link-bibliography: false
 format:
+  html: default
+  pdf: default
   docx:
     reference-doc: custom-reference-doc.docx
 ---
@@ -29,6 +31,9 @@ floor_p <- function(x) sprintf("%.2f", floor(100 * min(x)) / 100)
 appr_min_p  <- floor_p(approval_by_condition$p.value)
 trust_min_p <- floor_p(broom::tidy(trust_balance)$p.value[-1])
 n_strength <- function(p, st) format(sum(party_df$party == p & party_df$pid.strength == st, na.rm = TRUE), big.mark = ",")
+n_strength_missing <- sum(party_df$party %in% c("Democrat", "Republican") & is.na(party_df$pid.strength))
+num_word <- function(n) if (n <= 10) c("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[n + 1] else format(n, big.mark = ",")
+cond_p <- function(tbl, src) sprintf("%.3f", tbl$p_value[tbl$source == src])
 n_trust <- function(g) format(sum(party_df$trust.trump == g, na.rm = TRUE), big.mark = ",")
 strength_abs <- function(party, src, st, cmp = "Trump - Control") {
   r <- effects_strength[effects_strength$party == party & effects_strength$source == src &
@@ -52,7 +57,7 @@ cue_coef <- function(model, term) {
 
 Despite the use of quotas, the sample from CloudResearch was not perfectly representative of the US population. Specifically, the sample was younger, whiter, more educated, and more aligned with the Democratic Party than the US population. To address this, I used the `survey` and `anesrake` packages in `R` to perform iterative raking to compute survey weights that align the sample with the US Census's 2023 American Community Survey (ACS) on key demographic variables, including age, sex, race, and education. Additionally, I used the Pew Research Center's National Public Opinion Reference Survey (NPORS) from 2025 to align the sample on political party affiliation.[^1] The differences between the unweighted and weighted samples are shown in @tbl-descript.
 
-[^1]: See here:https://www.pewresearch.org/politics/fact-sheet/party-affiliation-fact-sheet-npors/.
+[^1]: See https://www.pewresearch.org/politics/fact-sheet/party-affiliation-fact-sheet-npors/.
 
 ```{r create dataset for descriptive statistics}
 #| echo: false
@@ -180,7 +185,7 @@ make_effects_sources_flextable()
 
 ## Robustness: Weights, Controls, and Speeders
 
-@tbl-robust reports the within-party effects of the cues under five specifications. The first uses the main survey weights, which rake on demographics and party identification. Because party identification was measured after the cues, the second uses weights based only on the demographic targets. The third is unweighted, the fourth adds age, sex, race, education, and income as controls, and the fifth drops the `r n_speeders` partisans who finished the survey in under 30 percent of the median completion time. With demographic weights, controls, or without speeders, the results are nearly identical to the main results. Without weights, the effects of the Trump cue among Republicans are smaller. The Trump cue increased Republicans' preferred share of fossil fuels by `r eff("Fossil Fuels", "Republican", "Trump - Control", eff = effects_unwt)` relative to the control, and it decreased their preferred share of renewables by `r eff("Renewables", "Republican", "Trump - Control", eff = effects_unwt)`, which is not statistically significant. Relative to the climate cue, the Trump cue decreased Republicans' preferred share of renewables by `r eff("Renewables", "Republican", "Trump - Climate", eff = effects_unwt)`. The smaller unweighted estimates are likely because the unweighted sample is younger, more educated, and more Democratic than the US population.
+@tbl-robust reports the within-party effects of the cues under five specifications. The first uses the main survey weights, which rake on demographics and party identification. Because party identification was measured after the cues, the second uses weights based only on the demographic targets. The third is unweighted, the fourth adds age, sex, race, education, and income as controls, and the fifth drops the `r num_word(n_speeders)` partisans who finished the survey in under 30 percent of the median completion time. With demographic weights, controls, or without speeders, the results are nearly identical to the main results. Without weights, the effects of the Trump cue among Republicans are smaller. The Trump cue increased Republicans' preferred share of fossil fuels by `r eff("Fossil Fuels", "Republican", "Trump - Control", eff = effects_unwt)` relative to the control, and it decreased their preferred share of renewables by `r eff("Renewables", "Republican", "Trump - Control", eff = effects_unwt)`, which is not statistically significant. Relative to the climate cue, the Trump cue decreased Republicans' preferred share of renewables by `r eff("Renewables", "Republican", "Trump - Climate", eff = effects_unwt)`. The smaller unweighted estimates are likely because the unweighted sample is younger, more educated, and more Democratic than the US population.
 
 ```{r}
 #| label: tbl-robust
@@ -195,7 +200,7 @@ make_robust_flextable()
 
 ## Heterogeneity by Partisan Strength
 
-If the cues work through partisanship, the strength of partisanship may moderate their effects. To examine this, I estimate models within each party that include an interaction between condition and partisan strength. Strong partisans are those who identify completely with their party, weak partisans are those who identify somewhat or slightly, and leaners are independents who lean toward the party. This results in `r n_strength("Republican", "Strong")` strong Republicans, `r n_strength("Republican", "Weak")` weak Republicans, and `r n_strength("Republican", "Leaner")` Republican leaners, along with `r n_strength("Democrat", "Strong")` strong Democrats, `r n_strength("Democrat", "Weak")` weak Democrats, and `r n_strength("Democrat", "Leaner")` Democratic leaners. As with party identification, partisan strength was measured after the cues, but it did not differ across conditions.
+If the cues work through partisanship, the strength of partisanship may moderate their effects. To examine this, I estimate models within each party that include an interaction between condition and partisan strength. Strong partisans are those who identify completely with their party, weak partisans are those who identify somewhat or slightly, and leaners are independents who lean toward the party. This results in `r n_strength("Republican", "Strong")` strong Republicans, `r n_strength("Republican", "Weak")` weak Republicans, and `r n_strength("Republican", "Leaner")` Republican leaners, along with `r n_strength("Democrat", "Strong")` strong Democrats, `r n_strength("Democrat", "Weak")` weak Democrats, and `r n_strength("Democrat", "Leaner")` Democratic leaners. The `r num_word(n_strength_missing)` partisans who did not report their partisan strength are excluded from these models. As with party identification, partisan strength was measured after the cues, but it did not differ across conditions.
 
 As shown in @tbl-strength, the Trump cue increased Republicans' preferred share of fossil fuels relative to the control by `r strength_abs("Republican", "Fossil Fuels", "Strong")` among strong Republicans, `r strength_abs("Republican", "Fossil Fuels", "Weak")` among weak Republicans, and `r strength_abs("Republican", "Fossil Fuels", "Leaner")` among leaners. For renewables, the Trump cue decreased the preferred share by `r strength_abs("Republican", "Renewables", "Strong")` among strong Republicans, `r strength_abs("Republican", "Renewables", "Weak")` among weak Republicans, and `r strength_abs("Republican", "Renewables", "Leaner")` among leaners. The confidence intervals overlap across the three groups, and the estimates for strong Republicans are imprecise given the smaller size of that group. The absence of a larger effect among strong Republicans is likely because they already held positions close to Trump's before the experiment. The climate cue did not significantly change the preferences of Republicans at any level of partisan strength, and neither cue significantly changed the preferences of Democrats at any level of partisan strength.
 
@@ -261,7 +266,7 @@ To examine whether the results for the preregistered groups depend on the survey
 
 ```{r}
 #| label: tbl-pred-contrasts-unweighted
-#| tbl-cap: "Pairwise Differences in the Predicted Preferred Energy Mix (Unweighted)"
+#| tbl-cap: "Pairwise Differences in the Predicted Preferred Energy Mix (Preregistered Groups, Unweighted)"
 #| echo: false
 #| warning: false
 #| message: false
@@ -272,7 +277,7 @@ make_pred_contrasts_unweighted_flextable()
 
 ```{r}
 #| label: tbl-did-unweighted
-#| tbl-cap: "Treatment Effects on the Preferred Energy Mix Across Political Beliefs (Unweighted)"
+#| tbl-cap: "Changes in the Partisan Gap (Preregistered Groups, Unweighted)"
 #| echo: false
 #| warning: false
 #| message: false
@@ -287,7 +292,7 @@ Because age and race differed across the conditions, I re-estimated the models f
 
 ```{r}
 #| label: tbl-pred-contrasts-controls
-#| tbl-cap: "Pairwise Differences in the Predicted Preferred Energy Mix with Demographic Controls"
+#| tbl-cap: "Pairwise Differences in the Predicted Preferred Energy Mix (Preregistered Groups, Demographic Controls)"
 #| echo: false
 #| warning: false
 #| message: false
@@ -298,7 +303,7 @@ make_pred_contrasts_controls_flextable()
 
 ```{r}
 #| label: tbl-did-controls
-#| tbl-cap: "Treatment Effects on the Polarization of Preferred Energy Sources with Demographic Controls"
+#| tbl-cap: "Changes in the Partisan Gap (Preregistered Groups, Demographic Controls)"
 #| echo: false
 #| warning: false
 #| message: false
@@ -378,7 +383,7 @@ make_condition_means_weighted_flextable()
 make_condition_means_unweighted_flextable()
 ```
 
-As shown, respondents in the Trump condition preferred more fossil fuels than those in the other conditions, with or without survey weights. In addition, the climate condition showed some increases in renewable sources, but these results were not robust, with p-values \<0.10 and differences between the weighted and unweighted samples.
+As shown, respondents in the Trump condition preferred more fossil fuels than those in the other conditions, with or without survey weights. However, there is little evidence that the climate cue increased the preferred share of renewable sources. Only wind in the weighted data (p = `r cond_p(condition_means_weighted, "Wind")`) and hydropower in the unweighted data (p = `r cond_p(condition_means_unweighted, "Hydro")`) approached significance, and the weighted difference for wind largely reflects a lower preferred share in the Trump condition rather than a higher share in the climate condition.
 
 ## Deviations from the Preregistration
 

@@ -1,5 +1,7 @@
 # Party or Climate? The Polarization of the US Public's Energy Preferences
 
+**Status**: Under peer review
+
 Manuscript and reproducible analysis examining how partisan and climate change
 cues influence the US public's support for different energy sources. The hypotheses were preregistered using the Open Science Framework (OSF): https://osf.io/s2ku8/overview?view_only=8d073e8b77f44768a27184b9b0aff785
 
@@ -40,7 +42,7 @@ Package versions are recorded with `renv`. Run `renv::restore()` to install them
 
 - **Full manuscript:** `quarto render` → outputs to `_output/`
   (HTML, PDF, and DOCX for both the manuscript and supplemental materials)
-- **Supplement:** render each format separately (`quarto render cue-energy-supplemental.qmd --to html|pdf|docx`) and move the outputs to `_output/`. Inside OneDrive, LaTeX may run only one pass, which leaves table references as "??". If that happens, render with `-M keep-tex:true` and run `lualatex` on the `.tex` three times in a folder outside OneDrive.
+- **Supplement:** included in the project render list, so `quarto render` builds it to `_output/` with the manuscript. Inside OneDrive, LaTeX may run only one pass, which leaves table references as "??". If that happens, render with `-M keep-tex:true` and run `lualatex` on the `.tex` three times in a folder outside OneDrive.
 
 ## Data
 

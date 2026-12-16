@@ -265,3 +265,18 @@ All analysis is centralized in `scripts/manuscript-setup.R`, which is sourced at
   - Decide whether to re-estimate the cue-question models as preregistered.
   - Review the drafted text in your own voice.
 
+
+### Session 15 — 2026-12-16 (Final consistency check and resubmission files)
+
+- Checked the response letter, manuscript, and supplement against each other and against the `revision-analysis.R` output, then fixed what turned up.
+  - Response letter (`reviews/`, gitignored): approval item now cites footnote 3 (not 4), the renewables gap change is −7.5 (not −7.6), the nuclear reply was corrected, the drafting comments were removed, and grammar and typos were fixed.
+  - Manuscript: comma formatting for sample sizes, design-based SEs noted in the Figure 1 and 3 notes, footnote 3 says the approval question came after the energy mix question, trust footnote reordered, and the Discussion's nuclear sentence revised.
+  - Supplement: Tables 9–14 now report partisan gaps as Republicans − Democrats (signs flipped only), table notes and captions revised, the climate-cue paragraph uses inline p-values, and the nine partisans missing partisan strength are noted.
+- Added a citation (Frazin 2025) on falling renewable prices to the introduction.
+- `_quarto.yaml` now renders the supplement with the manuscript (replacing the missing `manuscript/cue-energy-online-methods.qmd`). The supplement renders html, pdf, and docx, and `export-cited-refs.R` scans it for citations.
+- Abstract: added a sentence on partisan cues as the more likely source of polarization, then cut it to 146 words to meet the 150-word limit. The abstract is now in the manuscript YAML as well as `abstract.md`, so edit both.
+- Built the resubmission files in `submission-files/` (gitignored): `manuscript_anonymous-ver2.docx`, `manuscript_author_details-ver2.docx`, `supplemental_anonymous-ver2.docx`, `title-page-ver2(.docx)`, and `response-letter.docx`. Word count is 7,278 including the abstract and references. "Trump effect" was replaced with "partisan cues" in the keywords.
+- Supplement PDF compiled with three `lualatex` passes outside OneDrive to resolve table references.
+- Next steps:
+  - Update the data availability statement if the data are made public.
+  - Submit the revision by Jan 15, 2027.

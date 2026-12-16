@@ -289,13 +289,14 @@ compute_pred_contrasts <- function(model_list, df_fun) {
 
     D <- "Liberal Democrats"; R <- "Conservative Republicans"
     bind_rows(
-      # (a) partisan gap (Dem - Rep) within each condition
-      test_contrast("Gap (Dem - Rep): Control", "Partisan gap",
-                    row_of(D, "Control") - row_of(R, "Control")),
-      test_contrast("Gap (Dem - Rep): Climate", "Partisan gap",
-                    row_of(D, "Climate") - row_of(R, "Climate")),
-      test_contrast("Gap (Dem - Rep): Trump", "Partisan gap",
-                    row_of(D, "Trump") - row_of(R, "Trump")),
+      # (a) partisan gap (Rep - Dem) within each condition, same direction as
+      # the party-based tables in revision-analysis.R
+      test_contrast("Gap (Rep - Dem): Control", "Partisan gap",
+                    row_of(R, "Control") - row_of(D, "Control")),
+      test_contrast("Gap (Rep - Dem): Climate", "Partisan gap",
+                    row_of(R, "Climate") - row_of(D, "Climate")),
+      test_contrast("Gap (Rep - Dem): Trump", "Partisan gap",
+                    row_of(R, "Trump") - row_of(D, "Trump")),
       # (b) within-party shift across conditions
       test_contrast("Republicans: Climate - Control", "Within-party",
                     row_of(R, "Climate") - row_of(R, "Control")),
@@ -336,9 +337,9 @@ pred_diff <- function(src, con, digits = 1, abs = FALSE) {
 
 # Wide display table behind fig-pred (one column per source) + shared renderer.
 pred_contrasts_order <- c(
-  "Gap (Dem - Rep): Control",
-  "Gap (Dem - Rep): Climate",
-  "Gap (Dem - Rep): Trump",
+  "Gap (Rep - Dem): Control",
+  "Gap (Rep - Dem): Climate",
+  "Gap (Rep - Dem): Trump",
   "Republicans: Climate - Control",
   "Republicans: Trump - Control",
   "Republicans: Trump - Climate",
@@ -357,11 +358,12 @@ pred_contrasts_table <- pred_contrasts |>
 make_pred_contrasts_flextable <- function() {
   note_text <- paste(
     "Cell entries are estimated differences in the predicted preferred share",
-    "(percentage points) underlying Figure 2. Partisan-gap rows are the",
-    "Liberal Democrats − Conservative Republicans difference within each",
-    "condition; within-party rows are the change for that party when moving",
+    "(percentage points) for the preregistered groups, from survey-weighted linear",
+    "models (outcome ~ group × condition). Partisan-gap rows are the",
+    "Conservative Republicans − Liberal Democrats difference within each",
+    "condition; within-party rows are the change for that group when moving",
     "from one condition to another.",
-    "Estimates use survey weights; standard errors and p-values are design-based.",
+    "Estimates use the main survey weights; standard errors and p-values are design-based.",
     "*** p < 0.001, ** p < 0.01, * p < 0.05, † p < 0.10."
   )
   pred_contrasts_table |>
@@ -389,22 +391,22 @@ did_combined <- imap_dfr(models, function(mod, source_name) {
   contrasts <- list(
     list(
       name = "Climate Cue vs Control",
-      est  = cf["partyLiberal Democrats:treatmentClimate"],
+      est  = -cf["partyLiberal Democrats:treatmentClimate"],
       se   = sqrt(vc["partyLiberal Democrats:treatmentClimate",
                      "partyLiberal Democrats:treatmentClimate"]),
       hyp  = "partyLiberal Democrats:treatmentClimate = 0"
     ),
     list(
       name = "Trump Cue vs Control",
-      est  = cf["partyLiberal Democrats:treatmentTrump"],
+      est  = -cf["partyLiberal Democrats:treatmentTrump"],
       se   = sqrt(vc["partyLiberal Democrats:treatmentTrump",
                      "partyLiberal Democrats:treatmentTrump"]),
       hyp  = "partyLiberal Democrats:treatmentTrump = 0"
     ),
     list(
       name = "Trump Cue vs Climate",
-      est  = cf["partyLiberal Democrats:treatmentTrump"] -
-             cf["partyLiberal Democrats:treatmentClimate"],
+      est  = -(cf["partyLiberal Democrats:treatmentTrump"] -
+               cf["partyLiberal Democrats:treatmentClimate"]),
       se   = sqrt(
         vc["partyLiberal Democrats:treatmentTrump",
            "partyLiberal Democrats:treatmentTrump"] +
@@ -523,10 +525,10 @@ make_did_flextable <- function() {
   note_text <- paste(
     "Top row shows the omnibus F-test for whether treatments jointly shift",
     "the partisan gap on each energy source. Subsequent rows show the estimated",
-    "change in the partisan gap (Liberal Democrats − Conservative Republicans)",
+    "change in the partisan gap (Conservative Republicans − Liberal Democrats)",
     "when moving from one treatment condition to another, with 95% confidence",
-    "intervals in brackets. Estimates",
-    "from svyglm models fit separately by energy source, using survey weights;",
+    "intervals in brackets. Estimates are from survey-weighted linear models",
+    "fit separately by energy source, using the main survey weights;",
     "standard errors and confidence intervals are design-based.",
     "*** p < 0.001, ** p < 0.01, * p < 0.05, † p < 0.10."
   )
@@ -574,18 +576,18 @@ compute_did_table <- function(model_list) {
     contrasts <- list(
       list(
         name = "Climate Cue vs Control",
-        est  = cf["partyLiberal Democrats:treatmentClimate"],
+        est  = -cf["partyLiberal Democrats:treatmentClimate"],
         hyp  = "partyLiberal Democrats:treatmentClimate = 0"
       ),
       list(
         name = "Trump Cue vs Control",
-        est  = cf["partyLiberal Democrats:treatmentTrump"],
+        est  = -cf["partyLiberal Democrats:treatmentTrump"],
         hyp  = "partyLiberal Democrats:treatmentTrump = 0"
       ),
       list(
         name = "Trump Cue vs Climate",
-        est  = cf["partyLiberal Democrats:treatmentTrump"] -
-               cf["partyLiberal Democrats:treatmentClimate"],
+        est  = -(cf["partyLiberal Democrats:treatmentTrump"] -
+                 cf["partyLiberal Democrats:treatmentClimate"]),
         hyp  = "partyLiberal Democrats:treatmentTrump - partyLiberal Democrats:treatmentClimate = 0"
       )
     )
@@ -652,12 +654,12 @@ pred_contrasts_controls_table <- pred_contrasts_controls |>
 
 make_pred_contrasts_controls_flextable <- function() {
   note_text <- paste(
-    "Replicates the pairwise-differences table from the main text, adding",
+    "Replicates the pairwise differences for the preregistered groups, adding",
     "age, sex, race, education, and income as additive controls to each",
-    "svyglm model. Cell entries are estimated differences in the predicted",
-    "preferred share (percentage points). Partisan-gap rows are the Liberal",
-    "Democrats − Conservative Republicans difference within each condition;",
-    "within-party rows are the change for that party when moving from one",
+    "survey-weighted linear model. Cell entries are estimated differences in the predicted",
+    "preferred share (percentage points). Partisan-gap rows are the Conservative",
+    "Republicans − Liberal Democrats difference within each condition;",
+    "within-party rows are the change for that group when moving from one",
     "condition to another (positive = the later condition is higher).",
     "Estimates use survey weights; standard errors and p-values are design-based.",
     "*** p < 0.001, ** p < 0.01, * p < 0.05, † p < 0.10."
@@ -683,12 +685,12 @@ did_table_controls <- compute_did_table(models_controls)
 
 make_did_controls_flextable <- function() {
   note_text <- paste(
-    "Replicates the difference-in-differences table from the main text, adding",
-    "age, sex, race, education, and income as additive controls to each svyglm",
-    "model. The top row shows the omnibus F-test for whether treatments jointly",
+    "Replicates the changes in the partisan gap for the preregistered groups, adding",
+    "age, sex, race, education, and income as additive controls to each survey-weighted",
+    "linear model. The top row shows the omnibus F-test for whether treatments jointly",
     "shift the partisan gap on each energy source; subsequent rows show the",
-    "estimated change in the partisan gap (Liberal Democrats − Conservative",
-    "Republicans) when moving from one condition to another, with 95% confidence",
+    "estimated change in the partisan gap (Conservative Republicans − Liberal",
+    "Democrats) when moving from one condition to another, with 95% confidence",
     "intervals in brackets. Estimates",
     "use survey weights; standard errors and confidence intervals are design-based.",
     "*** p < 0.001, ** p < 0.01, * p < 0.05, † p < 0.10."
@@ -733,12 +735,12 @@ pred_contrasts_unweighted_table <- pred_contrasts_unweighted |>
 
 make_pred_contrasts_unweighted_flextable <- function() {
   note_text <- paste(
-    "Replicates the pairwise-differences table from the main text using",
-    "unweighted OLS models (no survey weights) in place of the weighted",
-    "svyglm models. Cell entries are estimated differences in the predicted",
-    "preferred share (percentage points). Partisan-gap rows are the Liberal",
-    "Democrats − Conservative Republicans difference within each condition;",
-    "within-party rows are the change for that party when moving from one",
+    "Replicates the pairwise differences for the preregistered groups using",
+    "unweighted OLS models (no survey weights) in place of the survey-weighted",
+    "linear models. Cell entries are estimated differences in the predicted",
+    "preferred share (percentage points). Partisan-gap rows are the Conservative",
+    "Republicans − Liberal Democrats difference within each condition;",
+    "within-party rows are the change for that group when moving from one",
     "condition to another.",
     "*** p < 0.001, ** p < 0.01, * p < 0.05, † p < 0.10."
   )
@@ -763,12 +765,12 @@ did_table_unweighted <- compute_did_table(models_unweighted)
 
 make_did_unweighted_flextable <- function() {
   note_text <- paste(
-    "Replicates the difference-in-differences table from the main text using",
-    "unweighted OLS models (no survey weights) in place of the weighted",
-    "svyglm models. Top row shows the omnibus F-test for whether treatments",
+    "Replicates the changes in the partisan gap for the preregistered groups using",
+    "unweighted OLS models (no survey weights) in place of the survey-weighted",
+    "linear models. Top row shows the omnibus F-test for whether treatments",
     "jointly shift the partisan gap on each energy source. Subsequent rows",
-    "show the estimated change in the partisan gap (Liberal Democrats −",
-    "Conservative Republicans) when moving from one treatment condition to",
+    "show the estimated change in the partisan gap (Conservative Republicans −",
+    "Liberal Democrats) when moving from one treatment condition to",
     "another, with 95% confidence intervals in brackets.",
     "*** p < 0.001, ** p < 0.01, * p < 0.05, † p < 0.10."
   )
