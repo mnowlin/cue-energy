@@ -277,6 +277,7 @@ All analysis is centralized in `scripts/manuscript-setup.R`, which is sourced at
 - Abstract: added a sentence on partisan cues as the more likely source of polarization, then cut it to 146 words to meet the 150-word limit. The abstract is now in the manuscript YAML as well as `abstract.md`, so edit both.
 - Built the resubmission files in `submission-files/` (gitignored): `manuscript_anonymous-ver2.docx`, `manuscript_author_details-ver2.docx`, `supplemental_anonymous-ver2.docx`, `title-page-ver2(.docx)`, and `response-letter.docx`. Word count is 7,278 including the abstract and references. "Trump effect" was replaced with "partisan cues" in the keywords.
 - Supplement PDF compiled with three `lualatex` passes outside OneDrive to resolve table references.
+- README abstract updated to the revised 146-word version.
 - Next steps:
   - Update the data availability statement if the data are made public.
   - Submit the revision by Jan 15, 2027.
